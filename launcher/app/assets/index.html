@@ -198,7 +198,7 @@ body.pre #stage{visibility:hidden}
   .eq b{animation:none;transform:scaleY(.6)}
   body.vertical.icons .app .nm{transform:translate(0,-55%)!important}
 }
-</style><link rel="stylesheet" href="wordclock.css"></head>
+</style><link rel="stylesheet" href="wordclock.css"><link rel="stylesheet" href="saver.css"></head>
 <body class="pre">
 <div id="stage">
   <div class="light"></div><div class="light"></div>
@@ -211,13 +211,14 @@ body.pre #stage{visibility:hidden}
 </div>
 <div id="panel"><h2>Customise</h2><div class="sections"><div id="tabs"></div><div id="opts"></div></div><div class="hint" id="phint"></div></div>
 <script src="wordclock.js"></script>
+<script src="saver.js"></script>
 <script>
 const EASE = 'cubic-bezier(.22,1,.36,1)', still = matchMedia('(prefers-reduced-motion: reduce)');
 const B = window.Launcher || {
   apps:()=>JSON.stringify(["Netflix","YouTube","Plex","Spotify","Kayo","Binge","ABC iview","SBS On Demand","9Now","10play","7plus","Optus Sport","Prime Video"].map(l=>({pkg:l,label:l}))),
   inputs:()=>JSON.stringify([{id:"hdmi1",label:"SHIELD",sub:"HDMI 1"},{id:"hdmi2",label:"HDMI 2"},{id:"hdmi3",label:"HDMI 3"},{id:"hdmi4",label:"HDMI 4"}]),
   launch:p=>console.log("launch",p), input:i=>console.log("input",i), settings:()=>console.log("settings"),
-  nowPlaying:()=>JSON.stringify({title:"Make Me Feel",artist:"oskar med k",app:"Spotify",playing:true,position:62e3,duration:214e3,speed:1,at:Date.now(),
+  nowPlaying:()=>JSON.stringify({title:"Make Me Feel",artist:"oskar med k",album:"Ocean Drive",app:"Spotify",playing:true,position:62e3,duration:214e3,speed:1,at:Date.now(),
     art:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><defs><linearGradient id="g" x2="1" y2="1"><stop offset="0" stop-color="#e86a3a"/><stop offset="1" stop-color="#3a2a6e"/></linearGradient></defs><rect width="10" height="10" fill="url(#g)"/><circle cx="6.5" cy="4" r="2" fill="#f4c27a"/></svg>')})
 };
 
@@ -239,6 +240,9 @@ const OPTS = [
   {key:"level", label:"Brightness", choices:[["medium","Medium"],["soft","Soft"],["bright","Bright"]]},
   {key:"saver", label:"Google screensaver", choices:[["off","Never on Home"],["on","As set on the TV"]]},
   {key:"playing", label:"Now playing", choices:[["on","On"],["off","Off"]]},
+  {key:"music", label:"While music plays", choices:[["playing","Show what's playing"],["idle","Same as idle"]]},
+  {key:"style", label:"Style", choices:[["notes","Liner notes"],["wash","Wash"],["spin","Spin"],["shuffle","Shuffle"]]},
+  {key:"shuffle", label:"Shuffle", choices:[["show","Each time"],["song","Every song"],["hour","Every hour"],["day","Every day"]]},
   {key:"updates", label:"Updates", choices:[["daily","Check daily"],["off","Off"]]},
 ];
 const load = (k, d) => { try{return JSON.parse(localStorage[k]) ?? d}catch(e){return d} };
@@ -257,6 +261,7 @@ function applyPrefs(){
   document.documentElement.style.setProperty('--icon-radius', {square:'0',rounded:'24%',circle:'50%'}[pref('shape')]);
   document.documentElement.style.setProperty('--glow', pref('glow'));
   WordClock.set({dots:pref('dots')==='on', level:pref('level')});
+  Saver.set({style:pref('style'), shuffle:pref('shuffle'), time:()=>clockText(new Date())});
   B.keepAwake && B.keepAwake(pref('saver')==='off');
   tick(); light();
 }
@@ -453,15 +458,19 @@ const TABS = [
   {label:"Atmosphere", keys:["light","glow"]},
   {label:"Screen", keys:["layout","clock","playing"]},
   {label:"Idle", keys:["idle","dim","dots","level","saver","now"]},
+  {label:"Music", keys:["music","style","shuffle","musicnow"]},
   {label:"Updates", keys:["updates","version"]},
 ];
 const tabsEl = document.getElementById('tabs'), optsEl = document.getElementById('opts'), phint = document.getElementById('phint');
 let ti = 0, inOpts = false;
-const keys = () => TABS[ti].keys.filter(k=>k!=='version' || current);
+// Music only shows what applies: nothing past the first line when it's off, Shuffle only when shuffling
+const keys = () => TABS[ti].keys.filter(k=>(k!=='version' || current) && (k==='music' || !TABS[ti].keys.includes('music') || pref('music')==='playing')
+  && (k!=='shuffle' || pref('style')==='shuffle'));
 // renderPanel() rebuilds the open section; selPanel() only moves focus, so the hairlines and arrows can animate
 function renderPanel(){
   if(!tabsEl.children.length) tabsEl.innerHTML = TABS.map(t=>`<div class="tab"><span>${t.label}</span></div>`).join('');
   optsEl.innerHTML = keys().map(k=>{
+    if(k==='musicnow') return `<div class="opt now"><span class="lbl">Now playing</span><span class="arr l">‹</span><span class="val">Show now</span><span class="msg">${playing ? 'Any button brings you back' : 'Play some music first'}</span></div>`;
     if(k==='now') return `<div class="opt now"><span class="lbl">Word clock</span><span class="arr l">‹</span><span class="val">Show now</span><span class="msg">Any button brings you back</span></div>`;
     if(k==='version') return `<div class="opt version"><span class="lbl">${latest?'Update':'Version'}</span><span class="arr l">‹</span><span class="val">${latest?`Install ${latest}`:current}</span><span class="msg">${updateMsg || (latest ? `You have ${current}` : 'OK to check now')}</span></div>`;
     const o = OPTS.find(o=>o.key===k);
@@ -486,6 +495,7 @@ function cycle(d){
   const k = keys()[pi];
   if(k==='version'){ if(d>0) updateAction(); return; }
   if(k==='now'){ if(d>0) WordClock.show(); return; }
+  if(k==='musicnow'){ if(d>0 && playing){ resting = true; settle(true); } return; }
   const o = OPTS.find(o=>o.key===k), i = o.choices.findIndex(c=>c[0]===pref(o.key));
   prefs[o.key] = o.choices[(i+d+o.choices.length)%o.choices.length][0];
   save('prefs', prefs);
@@ -512,12 +522,12 @@ function panelKey(k){
   selPanel(); return true;
 }
 // called by the app on the remote's Back button
-window.back = () => { if(WordClock.active) wake(); else if(moving) endMove(false); else if(open) panelBack(); };
+window.back = () => { if(WordClock.active || Saver.active) wake(); else if(moving) endMove(false); else if(open) panelBack(); };
 
 document.addEventListener('keydown',e=>{
   // the word clock takes the first key and only goes, leaving everything as it was;
   // the repeats of a held OK that opened it don't close it again
-  if(WordClock.active){ if(!e.repeat) wake(); e.preventDefault(); return; }
+  if(WordClock.active || Saver.active){ if(!e.repeat) wake(); e.preventDefault(); return; }
   wake();
   if(e.key!=='Enter'){ clearTimeout(hold); hold = null; }
   else if(e.repeat && !moving){ e.preventDefault(); return; }
@@ -544,20 +554,33 @@ document.addEventListener('keyup',e=>{
 });
 
 // clock
+const clockText = d => pref('clock')==='24'
+  ? d.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
+  : d.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'}).replace(/\s?[ap]m/i,'');
 function tick(){
   const d = new Date();
-  document.getElementById('time').textContent = pref('clock')==='24'
-    ? d.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
-    : d.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'}).replace(/\s?[ap]m/i,'');
+  document.getElementById('time').textContent = clockText(d);
   document.getElementById('date').textContent = d.toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'});
 }
 tick(); setInterval(tick, 5000);
 
 // OLED care: after a minute idle, dim or show the word clock (over whatever was open, which stays as it was);
-// and drift the whole stage a few px every minute
-let idleT; const stage = document.getElementById('stage');
-function wake(){ WordClock.hide(); document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(rest, pref('dim')*60000); }
-function rest(){ pref('idle')==='clock' ? WordClock.show() : document.body.classList.add('idle'); }
+// and drift the whole stage a few px every minute. While music plays, show what's playing instead (saver.js);
+// paused for a minute or stopped, it hands over to the word clock or the dim, and music starting takes it back.
+let idleT, resting = false, pausedAt = 0, pauseT; const stage = document.getElementById('stage');
+function wake(){ resting = false; WordClock.hide(); Saver.hide(); document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(rest, pref('dim')*60000); }
+function rest(){ resting = true; settle(); }
+const music = () => pref('music')==='playing' && playing && (playing.playing || Date.now()-pausedAt < 60000);
+function settle(force){
+  if(!resting) return;
+  if(force || music()){
+    if(Saver.active) return;
+    const quick = WordClock.active; WordClock.hide(); document.body.classList.remove('idle');
+    Saver.show(playing, quick); return;
+  }
+  if(Saver.active) Saver.hide(true);
+  pref('idle')==='clock' ? WordClock.show() : document.body.classList.add('idle');
+}
 setInterval(()=>{ stage.style.transform = `translate(${Math.round(Math.random()*16-8)}px,${Math.round(Math.random()*16-8)}px)`; }, 60000);
 
 // now playing: the app sends what's playing whenever it changes (null when nothing is);
@@ -619,9 +642,15 @@ function npShow(n){
 // the session. Wait for the pieces to land so the change happens once, and let a gap pass before hiding.
 window.nowPlaying = n => {
   clearTimeout(npWait);
-  if(!playing) return npShow(n);
-  npWait = setTimeout(()=>npShow(n), !n ? 1500 : 250);
+  if(!playing) return played(n);
+  npWait = setTimeout(()=>played(n), !n ? 1500 : 250);
 };
+function played(n){
+  npShow(n); Saver.update(n);
+  if(n && !n.playing) pausedAt = pausedAt || Date.now(); else pausedAt = 0;
+  clearTimeout(pauseT); if(pausedAt) pauseT = setTimeout(settle, pausedAt + 60050 - Date.now());
+  settle();
+}
 if(B.nowPlaying) nowPlaying(JSON.parse(B.nowPlaying()));
 
 // called by the app when an HDMI input connects or drops, or device names arrive (they load in the background)

@@ -213,7 +213,8 @@ class HomeActivity : Activity() {
         val artist = listOf(MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM_ARTIST, MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)
             .firstNotNullOfOrNull { k -> m.getString(k)?.trim()?.takeIf { it.isNotBlank() } } ?: m.description?.subtitle?.toString() ?: ""
         val app = try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(c.packageName, 0)).toString() } catch (e: Exception) { "" }
-        val out = JSONObject().put("title", title(m)).put("artist", artist).put("app", app)
+        val album = m.getString(MediaMetadata.METADATA_KEY_ALBUM)?.trim() ?: ""
+        val out = JSONObject().put("title", title(m)).put("artist", artist).put("album", album).put("app", app)
             .put("playing", s.state != PlaybackState.STATE_PAUSED).put("art", art(m))
         // the position was true at lastPositionUpdateTime on the boot clock; the page counts on from wall-clock time
         val duration = m.getLong(MediaMetadata.METADATA_KEY_DURATION)
@@ -247,7 +248,8 @@ class HomeActivity : Activity() {
             try { contentResolver.openInputStream(Uri.parse(it))?.use { s -> BitmapFactory.decodeStream(s) } } catch (e: Exception) { null }
         }
         artUrl = picture?.let { p ->
-            val scale = minOf(1f, 320f / maxOf(p.width, p.height))
+            // big enough for the idle screen's record label (saver.js), small enough to send in a moment
+            val scale = minOf(1f, 640f / maxOf(p.width, p.height))
             val small = if (scale < 1f) Bitmap.createScaledBitmap(p, (p.width * scale).toInt(), (p.height * scale).toInt(), true) else p
             val jpeg = ByteArrayOutputStream().also { small.compress(Bitmap.CompressFormat.JPEG, 88, it) }
             "data:image/jpeg;base64," + Base64.encodeToString(jpeg.toByteArray(), Base64.NO_WRAP)

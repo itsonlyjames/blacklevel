@@ -76,6 +76,10 @@ body:not(.icons):not(.vertical) .app.sel{transform:scale(1.04)}
 .inp::after{margin-top:12px}
 .opt .val::after{margin-top:10px}
 .app.sel::after,.inp.sel::after,.opt.sel .val::after{transform:scaleX(1);opacity:1;transition:transform .4s var(--ease),opacity .2s,background-color .5s}
+/* now playing can take focus too (▲ from the apps): the hairline grows under its cover, and OK shows it full screen */
+#np .cover::after{content:"";position:absolute;left:0;right:0;bottom:-22px;height:4px;border-radius:2px;background:var(--accent);transform:scaleX(0);opacity:0;transform-origin:0 50%;transition:transform .25s var(--ease),opacity .15s}
+#np.sel .cover::after{transform:scaleX(1);opacity:1;transition:transform .4s var(--ease),opacity .2s}
+#np.paused.sel .ttl{color:var(--ink)}
 
 #inputs{position:absolute;left:128px;right:128px;bottom:150px;display:flex;align-items:baseline;gap:64px;transition:opacity .3s var(--ease) .15s}
 .inp{font-size:40px;font-weight:500;color:var(--dim);transition:color .3s}
@@ -258,6 +262,7 @@ function applyPrefs(){
   document.body.classList.toggle('tiles', pref('view')==='tiles');
   document.body.classList.toggle('nofade', pref('fade')==='off');
   document.body.classList.toggle('noplaying', pref('playing')==='off');
+  if(!card() && row===-1) row = 0;
   document.documentElement.style.setProperty('--icon-radius', {square:'0',rounded:'24%',circle:'50%'}[pref('shape')]);
   document.documentElement.style.setProperty('--glow', pref('glow'));
   WordClock.set({dots:pref('dots')==='on', level:pref('level')});
@@ -340,7 +345,8 @@ function render(){
     shift = [-Math.max(0, els[ai].offsetLeft - 1100), 0];
     track.style.transform = `translateX(${shift[0]}px)`;
   } else { shift = [-els[ai].offsetLeft, 0]; track.style.transform = `translateX(${shift[0]}px)`; }
-  document.body.classList.toggle('away', row===1);
+  document.body.classList.toggle('away', row!==0);
+  document.getElementById('np').classList.toggle('sel', row===-1);
   markInputs();
   // the light waits for focus to rest, so holding ◀ ▶ through the row doesn't repaint the room at every step
   clearTimeout(lightT); lightT = setTimeout(light, 90);
@@ -495,7 +501,7 @@ function cycle(d){
   const k = keys()[pi];
   if(k==='version'){ if(d>0) updateAction(); return; }
   if(k==='now'){ if(d>0) WordClock.show(); return; }
-  if(k==='musicnow'){ if(d>0 && playing){ resting = true; settle(true); } return; }
+  if(k==='musicnow'){ if(d>0) showMusic(); return; }
   const o = OPTS.find(o=>o.key===k), i = o.choices.findIndex(c=>c[0]===pref(o.key));
   prefs[o.key] = o.choices[(i+d+o.choices.length)%o.choices.length][0];
   save('prefs', prefs);
@@ -536,6 +542,13 @@ document.addEventListener('keydown',e=>{
   const v = pref('layout')==='vertical';
   const key = !v ? e.key : {ArrowUp:'ArrowLeft',ArrowDown:'ArrowRight',ArrowLeft:'ArrowDown',ArrowRight:'ArrowUp'}[e.key] || e.key;
   if(moving){ moveKey(key); e.preventDefault(); return; }
+  // now playing sits above the apps (above the inputs, in the vertical layout); OK on it shows it full screen
+  if(row===-1){
+    if(key==='Enter'){ if(!e.repeat) showMusic(); }
+    else { const to = (v ? {ArrowRight:1, ArrowUp:0, ArrowDown:1} : {ArrowDown:0})[key]; if(to===undefined) return; row = to; render(); }
+    e.preventDefault(); return;
+  }
+  if(card() && (v ? row===1 && ii===0 && key==='ArrowLeft' : row===0 && key==='ArrowUp')){ row = -1; e.preventDefault(); render(); return; }
   switch(key){
     case 'ArrowLeft': row===0 ? ai=Math.max(0,ai-1) : ii=Math.max(0,ii-1); break;
     case 'ArrowRight': row===0 ? ai=Math.min(apps.length-1,ai+1) : ii=Math.min(inputs.length-1,ii+1); break;
@@ -570,6 +583,8 @@ tick(); setInterval(tick, 5000);
 let idleT, resting = false, pausedAt = 0, pauseT; const stage = document.getElementById('stage');
 function wake(){ resting = false; WordClock.hide(); Saver.hide(); document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(rest, pref('dim')*60000); }
 function rest(){ resting = true; settle(); }
+const card = () => !!playing && pref('playing')!=='off';
+function showMusic(){ if(playing){ resting = true; settle(true); } }
 const music = () => pref('music')==='playing' && playing && (playing.playing || Date.now()-pausedAt < 60000);
 function settle(force){
   if(!resting) return;
@@ -647,6 +662,7 @@ window.nowPlaying = n => {
 };
 function played(n){
   npShow(n); Saver.update(n);
+  if(row===-1 && !card()){ row = 0; render(); }
   if(n && !n.playing) pausedAt = pausedAt || Date.now(); else pausedAt = 0;
   clearTimeout(pauseT); if(pausedAt) pauseT = setTimeout(settle, pausedAt + 60050 - Date.now());
   settle();

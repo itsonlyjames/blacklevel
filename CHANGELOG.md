@@ -7,6 +7,7 @@ What changed in each version of Blacklevel Home (the TV launcher) and Blacklevel
 ### Blacklevel Home (TV)
 
 - **Added:** while music plays, the idle screen shows what's playing instead of the word clock: Liner notes, Wash or Spin, or a shuffle of them each time, every song, hour or day. Set it up in **Customise → Music**.
+- **Added:** press ▲ from the apps to focus Now playing, and OK to show it full screen.
 
 ## 1.4.6
 

@@ -16,8 +16,8 @@ const el = document.createElement('div');
 el.id = 'saver';
 el.innerHTML = `<div class="sv"><div class="wash"><i></i><i></i><i></i><div class="vign"></div></div><div class="room">
   <div class="disc"><div class="label"><img alt=""></div></div>
-  <div class="txt"><div class="src"><div class="stamp"><img alt=""></div><span></span></div>
-    <div class="ttl"></div><div class="who"></div><div class="alb"></div><div class="bar"><i></i></div></div>
+  <div class="txt"><div class="side"><img alt=""></div><div class="col"><div class="src"><div class="stamp"><img alt=""></div><span></span></div>
+    <div class="ttl"></div><div class="who"></div><div class="alb"></div><div class="bar"><i></i></div></div></div>
   <div class="clk"></div></div></div>`;
 document.body.appendChild(el);
 const $ = s => el.querySelector(s);
@@ -49,12 +49,13 @@ function render(n){
   el.classList.toggle('flip', flip);
   el.classList.toggle('paused', !n.playing);
   el.classList.toggle('long', n.title.length > 22);
+  el.classList.toggle('noart', !n.art);
   $('.src span').textContent = (n.playing ? '' : 'Paused · ') + n.app;
   $('.ttl').textContent = n.title;
   $('.who').textContent = n.artist;
   $('.alb').textContent = n.album && n.album !== n.title ? n.album : '';
   imgs.forEach(i => { i.hidden = !n.art; if(n.art && i.getAttribute('src') !== n.art) i.src = n.art; });
-  bar(n); clock();
+  bar(n); clock(); align();
   if(style === 'wash') wash(n);
 }
 function bar(n){
@@ -65,6 +66,13 @@ function bar(n){
   if(n.playing && n.speed > 0){ fill.style.transition = `transform ${(n.duration - pos) / n.speed}ms linear`; fill.style.transform = 'scaleX(1)'; }
 }
 const clock = () => $('.clk').textContent = opts.time();
+// Liner notes: the clock sits on the artist's line, wherever the title's lines put it.
+// Wash: the cover is as tall as the title and artist together.
+function align(){
+  const clk = $('.clk'), side = $('.side');
+  clk.style.top = style === 'notes' ? $('.who').getBoundingClientRect().top - room.getBoundingClientRect().top + 'px' : '';
+  side.style.width = style === 'wash' ? $('.col').offsetHeight + 'px' : '';
+}
 
 // the old song fades, everything moves to the other side, and the latest of what's playing fades up there;
 // reason 'song' or 'show' may also change the look (shuffle), the ten-minute move never does

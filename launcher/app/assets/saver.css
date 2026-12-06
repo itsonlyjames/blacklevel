@@ -23,12 +23,14 @@ body.saver #saver.out .room{opacity:0;transition:opacity .6s ease-in-out,transfo
 
 #saver .ttl{color:var(--lit);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;transition:color 1.2s}
 #saver .who,#saver .alb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#saver .who,#saver .clk,#saver .src{transition:color 1.2s ease-in-out}
 #saver .who{color:var(--dim)}
 #saver .alb{color:var(--faint)}
 #saver .alb:empty{display:none}
 #saver .bar{height:3px;border-radius:2px;background:var(--faint);overflow:hidden}
 #saver .bar i{display:block;height:100%;background:var(--dim);transform-origin:0 50%;transform:scaleX(0)}
-#saver .clk{position:absolute;font:400 44px Display;color:var(--faint);font-variant-numeric:lining-nums}
+/* the clock is set like the artist, in each look, and lines up with the text rather than the screen's corner */
+#saver .clk{position:absolute;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
 #saver img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:filter 1.2s ease-in-out}
 #saver img[hidden]{display:none}
 #saver.paused .ttl{color:var(--dim)}
@@ -44,18 +46,19 @@ body.saver #saver.out .room{opacity:0;transition:opacity .6s ease-in-out,transfo
 #saver .stamp{position:relative;flex:none;width:72px;height:72px;border-radius:6px;overflow:hidden;background:var(--faint)}
 #saver.notes .ttl{margin-top:44px;font:400 168px/1.02 Display;letter-spacing:-.01em}
 #saver.notes.long .ttl{font-size:124px}
-#saver.notes .who{margin-top:26px;font:400 44px Text}
+#saver.notes .who{margin-top:26px;max-width:1100px;font:400 44px Text}
 #saver.notes .alb{margin-top:6px;font:400 32px Text}
 #saver.notes .bar{margin-top:56px;width:420px}
-#saver.notes .clk{right:140px;bottom:110px}
+#saver.notes .clk{right:200px;font:400 44px Text}
 #saver.notes.flip .txt{left:auto;right:200px;text-align:right}
 #saver.notes.flip .src{justify-content:flex-end}
 #saver.notes.flip .bar{margin-left:auto}
-#saver.notes.flip .clk{right:auto;left:140px}
+#saver.notes.flip .clk{right:auto;left:200px}
 
 /* Wash: three soft lights in the cover's colours, each circling slowly; new colours cross over in 3s */
 #saver .wash{position:absolute;inset:-40px}
-#saver .wash i{position:absolute;width:1400px;height:1400px;opacity:.55;will-change:transform}
+/* the fade lives here, not on .paused, so playing again eases back up as gently as pausing went down */
+#saver .wash i{position:absolute;width:1400px;height:1400px;opacity:.55;will-change:transform;transition:opacity 2s ease-in-out}
 #saver .wash i:nth-child(1){left:-300px;top:-500px;animation:sv1 90s ease-in-out infinite alternate}
 #saver .wash i:nth-child(2){left:800px;top:100px;animation:sv2 120s ease-in-out infinite alternate}
 #saver .wash i:nth-child(3){left:200px;top:500px;width:1000px;height:1000px;animation:sv3 75s ease-in-out infinite alternate}
@@ -65,13 +68,19 @@ body.saver #saver.out .room{opacity:0;transition:opacity .6s ease-in-out,transfo
 @keyframes sv2{to{transform:translate(-600px,-200px) scale(.9)}}
 @keyframes sv3{to{transform:translate(700px,-300px) scale(1.2)}}
 #saver .vign{position:absolute;inset:0;background:radial-gradient(120% 100% at 50% 50%,transparent 30%,oklch(8% .005 60 / .85))}
-#saver.wash.paused .wash i{opacity:.12;animation-play-state:paused;transition:opacity 2s ease-in-out}
-#saver.wash .txt{position:absolute;left:160px;bottom:140px;max-width:1300px}
+#saver.wash.paused .wash i{opacity:.12;animation-play-state:paused}
+#saver.wash .txt{position:absolute;left:160px;bottom:140px;max-width:1300px;display:flex;gap:44px}
+#saver.wash .col{min-width:0}
+#saver.wash.flip .txt{flex-direction:row-reverse}
+#saver.wash:not(.noart) .side{display:block}
+#saver .side{display:none;position:relative;flex:none;border-radius:8px;overflow:hidden}
+#saver.wash .side img{filter:brightness(.85)}
+#saver.wash.paused .side img{filter:grayscale(1) sepia(.35) brightness(.5)}
 #saver.wash .ttl{font:400 96px/1.02 Display}
 #saver.wash.long .ttl{font-size:80px}
 #saver.wash .who{margin-top:18px;font:500 34px Text;color:oklch(70% .02 75)}
-#saver.wash .clk{right:160px;bottom:150px;color:oklch(55% .02 70)}
-#saver.wash.paused .who{color:var(--dim)}
+#saver.wash .clk{right:160px;bottom:140px;font:500 34px Text;color:oklch(70% .02 75)}
+#saver.wash.paused .who,#saver.wash.paused .clk{color:var(--dim)}
 #saver.wash.flip .txt{left:auto;right:160px;text-align:right}
 #saver.wash.flip .clk{right:auto;left:160px}
 
@@ -94,7 +103,7 @@ body.saver #saver.out .room{opacity:0;transition:opacity .6s ease-in-out,transfo
 #saver.spin .who{margin-top:24px;font:500 36px Text}
 #saver.spin .alb{margin-top:6px;font:400 30px Text}
 #saver.spin .bar{margin-top:52px;width:340px}
-#saver.spin .clk{right:140px;top:110px}
+#saver.spin .clk{left:1080px;bottom:140px;font:500 36px Text}
 #saver.spin.flip .disc{left:940px}
 #saver.spin.flip .txt{left:200px}
-#saver.spin.flip .clk{right:auto;left:140px}
+#saver.spin.flip .clk{left:200px}
